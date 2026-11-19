@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supplier - FoodLoop</title><link rel="stylesheet" href="css/style.css"><script src="js/store.js"></script></head><body>
+<main class="wrap"><section class="hero"><h1>Supplier page</h1><p>Post surplus food and set when it can be picked up. Approved suppliers post directly; the team can still remove a listing.</p>
+<div class="banner">Demo: there are no logins. Pick which approved supplier you are pretending to be.</div>
+<label style="max-width:360px">I am...<select id="who"></select></label></section>
+<div id="body"></div></main>
+<dialog id="dNew"><form method="dialog" id="fNew"><h3>Post surplus food</h3><script>document.write(listingFields())</script>
+<div class="row" style="margin-top:14px"><button class="btn">Post listing</button><button type="button" class="btn alt" data-close>Cancel</button></div></form></dialog>
+<script src="js/supplier.js"></script></body></html>
