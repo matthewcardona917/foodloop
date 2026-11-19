@@ -128,4 +128,4 @@ function placeCard(p, extra) {
 function statusBadge(s) {
   var c = { approved: 'ok', pending: 'warn', declined: 'bad', matched: 'ok', withdrawn: 'bad' }[s] || '';
   return '<span class="badge ' + c + '">' + esc(s) + '</span>';
-                   }
+}
