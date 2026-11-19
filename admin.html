@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin - FoodLoop</title><link rel="stylesheet" href="css/style.css"></head><body>
+<main class="wrap">
+<section id="gate" class="hero"><h1>Team login</h1>
+<div class="banner">Demo only. This passcode check runs in your browser and is NOT real security. A real version needs server-side login. Demo passcode: <b>foodloop-demo</b></div>
+<form id="gf" style="max-width:340px"><label>Admin passcode<input type="password" id="pw" autocomplete="off"></label><p id="err" class="meta" style="color:var(--bad)" hidden>Wrong passcode.</p><button class="btn" style="margin-top:10px">Enter</button></form></section>
+<section id="app" hidden><section class="hero" style="padding-bottom:0"><h1>Admin</h1><p>Review requests and decide where each donation goes. The matcher suggests; a human decides.</p></section>
+<div class="tabs" id="tabs"></div><div id="view"></div></section>
+</main>
+<script src="js/store.js"></script><script src="js/match.js"></script><script src="js/admin.js"></script></body></html>
