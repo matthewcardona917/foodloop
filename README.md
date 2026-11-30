@@ -1,41 +1,58 @@
 # FoodLoop
 
-Extra food -> people who need it. A food-rescue matching prototype built by the AI Club for the International AI Startup Challenge.
+**FoodLoop helps connect surplus food with people and organizations that need it.** This food-rescue matching prototype was built by the AI Club for the International AI Startup Challenge.
 
-**Demo only.** Plain HTML, CSS and JavaScript. No server, no accounts, no payments. Data is saved in the visitor's browser (localStorage). Nothing contacts anyone.
+## Project status
+
+**Demo only.** FoodLoop is a front-end prototype built with plain HTML, CSS, and JavaScript. It does not have a server, user accounts, or payment processing. Data is stored in the visitor's browser using `localStorage`; the demo does not contact suppliers, receivers, or other organizations.
 
 ## Pages
-| File | What it does |
-|---|---|
-| `index.html` | Public listings, ZIP/category filters, "I have extra food" and "We need food" forms |
-| `apply.html` | Request to become a supplier or receiver |
-| `supplier.html` | Suppliers post surplus food and pickup windows |
-| `receiver.html` | Receivers request food and edit their hours/needs |
-| `admin.html` | Approve requests, manage listings, and **match food to places with explanations** |
 
-Admin demo passcode: `foodloop-demo` (a browser-only check, not real security).
+| File | Purpose |
+| --- | --- |
+| `index.html` | Browse food listings and receiving locations, filter by ZIP code or category, and submit food or receiving-place information. |
+| `apply.html` | Apply to join FoodLoop as a food supplier or receiver. |
+| `supplier.html` | Post surplus food and provide pickup windows. |
+| `receiver.html` | Update receiving hours and food needs, and request available food. |
+| `admin.html` | Review applications and listings, manage organizations, and match food with receiving locations using explainable recommendations. |
 
-## How the matcher works (`js/match.js`)
-A rules-based scorer, not machine learning. Score out of 100: food type accepted 35, distance 25, hours overlap 20, cold storage 10, urgency 10. Every point has a plain-language reason shown to the admin. Distance is estimated from ZIP codes (no map service yet).
+The demo admin passcode is `foodloop-demo`. This is a browser-only demonstration check, not real authentication or security.
 
-## Try it locally
-Open `index.html` in a browser. Or run `python3 -m http.server` in this folder and visit http://localhost:8000.
+## How food matching works
 
-## Put it on GitHub and Vercel
-1. On github.com click **New repository**, name it `foodloop`, leave it empty, click Create.
-2. Unzip this folder. In a terminal inside it, run these one at a time:
-   - `git init`
-   - `git add .`
-   - `git commit -m "FoodLoop first version"`
-   - `git branch -M main`
-   - then copy the two lines GitHub shows under "push an existing repository" (they start with `git remote add origin` and `git push`).
-   Or skip the terminal: on the new empty repo page click **uploading an existing file** and drag all the files in.
-3. On vercel.com click **Add New > Project** and import the `foodloop` repo.
-4. Leave every setting as is (Framework: Other, no build command) and click **Deploy**.
-5. Vercel gives you a link. Every push redeploys it.
+The matcher in `js/match.js` uses a rules-based scoring system, not machine learning. Each potential match receives a score out of 100:
 
-## Ideas for next steps
-- Real distance with a geocoding service
-- A real backend (Supabase or Firebase) and real logins
-- Discovery agent that finds food banks and drafts outreach emails for a human to send
-- Surplus forecasting
+- Food category accepted: 35 points
+- ZIP-code proximity estimate: 25 points
+- Pickup and receiving-hours overlap: 20 points
+- Appropriate cold-storage availability: 10 points
+- Urgency: 10 points
+
+The admin page explains each score in plain language so a person can review the recommendation and make the final decision. Distance is estimated by comparing ZIP codes; the prototype does not use a mapping or geocoding service.
+
+## Run locally
+
+Open `index.html` in a browser, or run the following command from the project folder:
+
+```bash
+python3 -m http.server
+```
+
+Then visit `http://localhost:8000`.
+
+## Deployment
+
+The project can be hosted as a static site on GitHub Pages, Vercel, or another static hosting provider. No build command or framework is required.
+
+For Vercel, import the GitHub repository and keep the framework preset set to **Other**. No build command is needed.
+
+## Possible next steps
+
+- Use a geocoding service to calculate more accurate distances.
+- Add a real backend, such as Supabase or Firebase, with secure user authentication.
+- Build a discovery assistant that finds food banks and shelters and drafts outreach messages for a person to review and send.
+- Explore surplus-food forecasting.
+
+## Important limitations
+
+FoodLoop is a demonstration, not an operational food-rescue service. Sample listings are examples, matching recommendations are estimates, and the browser-only admin check is not secure. Do not use the prototype to coordinate real food donations or share sensitive contact information.
