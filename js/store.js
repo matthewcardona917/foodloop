@@ -1,11 +1,11 @@
-// store.js - data, localStorage, and small helpers shared by every page.
-// There is NO server. Everything lives in the browser's localStorage under KEY.
+// store.js - data, localStorage, and shared helpers for every page.
+// There is no server. All demo data is stored in the browser's localStorage under KEY.
 var KEY = 'foodloop_v1';
 var CATEGORIES = ['Prepared meals', 'Bakery', 'Produce', 'Packaged / canned', 'Dairy', 'Frozen'];
-var STORAGES = ['Room temp', 'Refrigerated', 'Frozen'];
+var STORAGES = ['Room temperature', 'Refrigerated', 'Frozen'];
 var PLACE_TYPES = ['Community fridge', 'Food bank / pantry', 'Shelter', 'Soup kitchen', 'Other nonprofit'];
 
-// Escape text before putting it in innerHTML (stops people typing HTML into a form)
+// Escape text before inserting it into innerHTML to prevent user-entered HTML from being interpreted.
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -42,8 +42,8 @@ function seed() {
     ],
     listings: [
       { id: 'l1', supplierId: 's3', supplierName: 'Corner Cafe', food: 'Chicken alfredo + side salad', servings: 24, category: 'Prepared meals', storage: 'Refrigerated', details: 'Made today, unused catering order. Packed in foil trays.', hood: 'Downtown', zip: '29201', address: '', start: '15:00', end: '18:00', bestBefore: hoursFromNow(20), contact: 'sample@example.org', allergens: 'Contains dairy, wheat. Salad has no nuts.', status: 'approved', requests: [], sample: true },
-      { id: 'l2', supplierId: 's1', supplierName: 'Maple Street Bakery', food: 'Day-old bread and bagels', servings: 40, category: 'Bakery', storage: 'Room temp', details: 'Sliced loaves and plain/sesame bagels, bagged.', hood: 'Five Points', zip: '29205', address: '', start: '19:00', end: '20:30', bestBefore: hoursFromNow(36), contact: 'sample@example.org', allergens: 'Contains wheat, sesame.', status: 'approved', requests: [], sample: true },
-      { id: 'l3', supplierId: 's2', supplierName: 'Riverside Grocery', food: 'Canned soup and boxed pasta', servings: 120, category: 'Packaged / canned', storage: 'Room temp', details: 'Dented cans (no bulges), sealed boxes. 6 cases.', hood: 'Riverbanks', zip: '29201', address: '', start: '10:00', end: '15:00', bestBefore: hoursFromNow(24 * 60), contact: 'sample@example.org', allergens: 'Some soups contain wheat or dairy; check labels.', status: 'approved', requests: [], sample: true }
+      { id: 'l2', supplierId: 's1', supplierName: 'Maple Street Bakery', food: 'Day-old bread and bagels', servings: 40, category: 'Bakery', storage: 'Room temperature', details: 'Sliced loaves and plain/sesame bagels, bagged.', hood: 'Five Points', zip: '29205', address: '', start: '19:00', end: '20:30', bestBefore: hoursFromNow(36), contact: 'sample@example.org', allergens: 'Contains wheat, sesame.', status: 'approved', requests: [], sample: true },
+      { id: 'l3', supplierId: 's2', supplierName: 'Riverside Grocery', food: 'Canned soup and boxed pasta', servings: 120, category: 'Packaged / canned', storage: 'Room temperature', details: 'Dented cans (no bulges), sealed boxes. 6 cases.', hood: 'Riverbanks', zip: '29201', address: '', start: '10:00', end: '15:00', bestBefore: hoursFromNow(24 * 60), contact: 'sample@example.org', allergens: 'Some soups contain wheat or dairy; check labels.', status: 'approved', requests: [], sample: true }
     ],
     applications: [
       { id: 'a1', role: 'receiver', name: 'Grace Church Meal Program', type: 'Soup kitchen', hood: 'Elmwood', zip: '29204', accepts: ['Prepared meals', 'Produce'], storage: ['Refrigerator', 'Freezer'], open: '11:00', close: '14:00', need: 'High', contact: 'sample@example.org', note: 'We serve about 80 lunches a day.', status: 'pending', sample: true },
@@ -60,16 +60,16 @@ function save(db) { localStorage.setItem(KEY, JSON.stringify(db)); }
 function resetDemo() { localStorage.removeItem(KEY); sessionStorage.removeItem('fl_admin'); }
 function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
 
-// Header + footer, injected on every page so we only write them once
+// Add the shared header and footer to each page.
 function renderChrome(active) {
   var links = [['index.html', 'Listings', 'home'], ['apply.html', 'Join', 'apply'], ['supplier.html', 'Supplier', 'supplier'], ['receiver.html', 'Receiver', 'receiver'], ['admin.html', 'Admin', 'admin']];
   var nav = links.map(function (l) { return '<a href="' + l[0] + '"' + (l[2] === active ? ' class="on"' : '') + '>' + l[1] + '</a>'; }).join('');
   document.body.insertAdjacentHTML('afterbegin', '<header class="top"><div class="wrap"><a class="logo" href="index.html">Food<span>Loop</span></a><nav>' + nav + '</nav></div></header>');
   document.body.insertAdjacentHTML('beforeend', '<footer>FoodLoop is a first version built by the AI Club for the International AI Startup Challenge. Demo only: no accounts, no payments, nothing here contacts anyone. Data stays in your browser. <a href="#" id="resetDemo">Reset demo data</a></footer>');
-  document.getElementById('resetDemo').onclick = function (e) { e.preventDefault(); if (confirm('Erase everything you added and restore the sample data?')) { resetDemo(); location.reload(); } };
+  document.getElementById('resetDemo').onclick = function (e) { e.preventDefault(); if (confirm('Erase all data you added and restore the sample data?')) { resetDemo(); location.reload(); } };
 }
 
-// ---- Shared form builders (used by the public dialogs and the supplier/receiver pages)
+// Shared form builders used by the public dialogs and supplier/receiver pages.
 function opts(list, sel) { return list.map(function (o) { return '<option' + (o === sel ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
 function checks(name, list, picked) {
   return '<div class="checks">' + list.map(function (o) { return '<label><input type="checkbox" name="' + name + '" value="' + esc(o) + '"' + ((picked || []).indexOf(o) > -1 ? ' checked' : '') + '> ' + esc(o) + '</label>'; }).join('') + '</div>';
@@ -98,7 +98,7 @@ function placeFields(p) {
     '<label>How urgent is your need?<select name="need">' + opts(['High', 'Medium', 'Low'], p.need) + '</select></label>' +
     '<label>Contact <small>(private)</small><input name="contact" required value="' + esc(p.contact) + '"></label>';
 }
-// Read a form into a plain object; checkbox groups become arrays
+// Read form values into a plain object; checkbox groups become arrays.
 function readForm(form) {
   var o = {}, fd = new FormData(form);
   fd.forEach(function (v, k) {
@@ -122,7 +122,7 @@ function listingCard(l, extra) {
 function placeCard(p, extra) {
   return '<div class="card"><div>' + (p.sample ? '<span class="badge sample">Sample</span>' : '') + '<span class="badge">' + esc(p.type) + '</span>' + (p.need === 'High' ? '<span class="badge warn">High need</span>' : '') + '</div>' +
     '<h3>' + esc(p.name) + '</h3><div class="meta">' + esc(p.hood) + ' ' + esc(p.zip) + '</div>' +
-    '<p>Receiving ' + fmtTime(p.open) + ' to ' + fmtTime(p.close) + '</p><p class="meta"><b>Accepts:</b> ' + esc((p.accepts || []).join(', ') || 'nothing listed') +
+    '<p>Receiving ' + fmtTime(p.open) + ' to ' + fmtTime(p.close) + '</p><p class="meta"><b>Accepts:</b> ' + esc((p.accepts || []).join(', ') || 'none listed') +
     '<br><b>Cold storage:</b> ' + esc((p.storage || []).join(', ') || 'none') + '</p>' + (extra || '') + '</div>';
 }
 function statusBadge(s) {
