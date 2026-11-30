@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Join FoodLoop - FoodLoop</title><link rel="stylesheet" href="css/style.css"></head><body>
-<main class="wrap"><section class="hero"><h1>Join FoodLoop</h1><p>Ask to become a supplier (you have extra food) or a receiver (you can use it). The FoodLoop team reviews every request.</p></section>
+<main class="wrap"><section class="hero"><h1>Join FoodLoop</h1><p>Apply to become a supplier with surplus food or a receiver that can use donations. The FoodLoop team reviews every application.</p></section>
 <div class="card" style="max-width:600px"><form id="f">
-<label>I want to join as a...<select name="role" id="role"><option value="supplier">Supplier (restaurant, grocery, bakery, cafeteria...)</option><option value="receiver">Receiver (pantry, shelter, fridge, nonprofit...)</option></select></label>
+<label>I want to join as a…<select name="role" id="role"><option value="supplier">Supplier (restaurant, grocery store, bakery, cafeteria, etc.)</option><option value="receiver">Receiver (pantry, shelter, community fridge, nonprofit, etc.)</option></select></label>
 <label>Organization name<input name="name" required></label>
 <div class="two"><div><label>Neighborhood<input name="hood" required></label></div><div><label>ZIP<input name="zip" required pattern="[0-9]{5}" maxlength="5" inputmode="numeric"></label></div></div>
 <label>Contact <small>(private)</small><input name="contact" required></label>
@@ -12,6 +12,6 @@
 <label>Food we accept</label><div class="checks"><label><input type="checkbox" name="accepts" value="Prepared meals"> Prepared meals</label><label><input type="checkbox" name="accepts" value="Bakery"> Bakery</label><label><input type="checkbox" name="accepts" value="Produce"> Produce</label><label><input type="checkbox" name="accepts" value="Packaged / canned"> Packaged / canned</label><label><input type="checkbox" name="accepts" value="Dairy"> Dairy</label><label><input type="checkbox" name="accepts" value="Frozen"> Frozen</label></div><label>Cold storage we have</label><div class="checks"><label><input type="checkbox" name="storage" value="Refrigerator"> Refrigerator</label><label><input type="checkbox" name="storage" value="Freezer"> Freezer</label></div>
 <div class="two"><div><label>Receiving opens<input name="open" type="time" value="09:00"></label></div><div><label>Receiving closes<input name="close" type="time" value="17:00"></label></div></div>
 <label>How urgent is your need?<select name="need"><option>High</option><option selected>Medium</option><option>Low</option></select></label></div>
-<label>Anything else we should know?<textarea name="note" rows="2"></textarea></label>
-<div class="row" style="margin-top:14px"><button class="btn">Send request</button></div><p id="done" class="banner" hidden>Request sent. A FoodLoop admin will review it (demo: approve it on the Admin page, then try the Supplier or Receiver page).</p></form></div></main>
+<label>Is there anything else we should know?<textarea name="note" rows="2"></textarea></label>
+<div class="row" style="margin-top:14px"><button class="btn">Send request</button></div><p id="done" class="banner" hidden>Application submitted. A FoodLoop admin will review it. In this demo, approve it on the Admin page, then visit the Supplier or Receiver page.</p></form></div></main>
 <script src="js/store.js"></script><script src="js/apply.js"></script></body></html>
