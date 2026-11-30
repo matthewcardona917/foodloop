@@ -28,14 +28,14 @@ document.getElementById('tabs').onclick = function (e) {
 function matchView(db) {
   var ls = db.listings.filter(function (l) { return l.status === 'approved' || l.status === 'matched'; });
   var left = ls.map(function (l) {
-    return '<div class="card pick' + (l.id === selId ? ' sel' : '') + '" data-pick="' + l.id + '"><div>' + statusBadge(l.status === 'matched' ? 'matched' : 'needs a match') + '<span class="badge">' + esc(l.category) + '</span></div><b>' + esc(l.food) + '</b><div class="meta">' + esc(l.servings) + ' servings &middot; ' + esc(l.hood) + ' ' + esc(l.zip) + '<br>Pickup ' + fmtTime(l.start) + '-' + fmtTime(l.end) + '</div></div>';
+    return '<div class="card pick' + (l.id === selId ? ' sel' : '') + '" data-pick="' + l.id + '"><div>' + statusBadge(l.status === 'matched' ? 'matched' : 'Needs a match') + '<span class="badge">' + esc(l.category) + '</span></div><b>' + esc(l.food) + '</b><div class="meta">' + esc(l.servings) + ' servings &middot; ' + esc(l.hood) + ' ' + esc(l.zip) + '<br>Pickup ' + fmtTime(l.start) + '-' + fmtTime(l.end) + '</div></div>';
   }).join('') || '<div class="empty">No approved donations yet. Approve some in the Review queue.</div>';
   var l = byId(db.listings, selId), right = '<div class="empty">Pick a donation on the left to see suggested recipients and why they fit.</div>';
   if (l && (l.status === 'approved' || l.status === 'matched')) {
     right = '<div class="card"><h3>' + esc(l.food) + '</h3><div class="meta">From ' + esc(l.supplierName) + ' &middot; ' + esc(l.servings) + ' servings &middot; ' + esc(l.storage) + ' &middot; best before ' + fmtDT(l.bestBefore) + '</div>' + (l.allergens ? '<p class="meta"><b>Allergens:</b> ' + esc(l.allergens) + '</p>' : '') + '</div>';
     if (l.status === 'matched') {
       var mp = byId(db.places, l.matchedPlaceId);
-      right += '<div class="card" style="margin-top:12px"><span class="badge ok">Matched</span><h3>' + esc(mp ? mp.name : 'Unknown place') + '</h3><p>Approved by admin' + (l.matchedScore != null ? ' (matcher score ' + l.matchedScore + '/100)' : '') + '. In a real pilot, a volunteer driver would now be assigned. Demo: nothing is sent to anyone.</p><button class="btn danger sm" data-undo="' + l.id + '">Undo match</button></div>';
+      right += '<div class="card" style="margin-top:12px"><span class="badge ok">Matched</span><h3>' + esc(mp ? mp.name : 'Unknown location') + '</h3><p>Approved by admin' + (l.matchedScore != null ? ' (matcher score ' + l.matchedScore + '/100)' : '') + '. In a real pilot, a volunteer driver would now be assigned. Demo: nothing is sent to anyone.</p><button class="btn danger sm" data-undo="' + l.id + '">Undo match</button></div>';
     } else {
       right += '<h2 style="margin-top:20px">Suggested recipients</h2><p class="meta">Rules-based scoring out of 100: food type 35, distance 25, hours 20, storage 10, urgency 10. Distance is estimated from ZIP codes in this demo.</p>';
       right += rankPlaces(db, l).map(function (m, i) {
