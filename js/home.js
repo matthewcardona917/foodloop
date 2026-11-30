@@ -15,7 +15,7 @@ function wire(btn, dlg, form, onSubmit) {
   document.getElementById(dlg).querySelector('[data-close]').onclick = function () { document.getElementById(dlg).close(); };
   document.getElementById(form).onsubmit = function (e) {
     var f = e.target; db = load(); onSubmit(readForm(f)); save(db); f.reset();
-    alert('Thanks! Your submission is waiting for team review (demo: open the Admin page to approve it).');
+    alert('Thank you! Your submission is awaiting review. In this demo, open the Admin page to approve it.');
   };
 }
 wire('openFood', 'dFood', 'fFood', function (f) { db.listings.push(newListing(f, null)); });
