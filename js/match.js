@@ -37,7 +37,7 @@ function scoreMatch(l, p) {
   var ut = [];
   if (soon) ut.push('food is best before ' + fmtDT(l.bestBefore) + ' (under 24h)');
   if (high) ut.push(p.name + ' reports high need');
-  parts.push({ pts: up, max: 10, cls: up === 10 ? 'yes' : up === 5 ? 'mid' : 'no', text: up === 0 ? 'Pickup window has passed, so no urgency boost.' : ut.length ? 'Priority: ' + ut.join(' and ') + '.' : 'Not urgent, so no priority boost.' });
+  parts.push({ pts: up, max: 10, cls: up === 10 ? 'yes' : up === 5 ? 'mid' : 'no', text: up === 0 ? 'Pickup window does not fit their hours, so no urgency boost.' : ut.length ? 'Priority: ' + ut.join(' and ') + '.' : 'Not urgent, so no priority boost.' });
   var total = parts.reduce(function (s, x) { return s + x.pts; }, 0);
   var blockers = (!accepts ? 1 : 0) + (!okStore ? 1 : 0) + (ov === 0 ? 1 : 0);
   return { total: total, parts: parts, blockers: blockers, requested: (l.requests || []).indexOf(p.id) > -1 };
