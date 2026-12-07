@@ -21,14 +21,14 @@ The demo admin passcode is `foodloop-demo`. This is a browser-only demonstration
 
 ## How Scout works
 
-Scout (`js/scout.js`) finds businesses that might donate food and helps a human do outreach, without ever contacting anyone itself. Research is real: clicking "Run the Scout" asks our own small Vercel function (`api/scout.js`) to search the live web for food businesses near a ZIP code. It geocodes the ZIP with OpenStreetMap's free Nominatim service, then searches with the Brave Search API. Real results are badged **Live web result** and link to the business's own site so a person can verify it. If live search isn't set up (or fails), Scout falls back to a built-in directory of made-up businesses badged **Sample**.
+Scout (`js/scout.js`) finds businesses that might donate food and helps a human do outreach, without ever contacting anyone itself. Research is real: clicking "Run the Scout" asks our own small Vercel function (`api/scout.js`) to search the live web for food businesses near a ZIP code. It geocodes the ZIP with OpenStreetMap's free Nominatim service, then searches with the Firecrawl Search API. Real results are badged **Live web result** and link to the business's own site so a person can verify it. If live search isn't set up (or fails), Scout falls back to a built-in directory of made-up businesses badged **Sample**.
 
 Every business, live or sample, gets a fit score out of 100 with a plain-language explanation for every point. Scout drafts an outreach email that a person edits and approves; nothing is ever emailed from the site (the Copy button is how a draft would leave), and the practice call is a scripted transcript with no phone involved. If a business "joins," it appears in the admin review queue like any other application.
 
 ### Turning on live search (one-time setup)
 
-1. Make a free account at [brave.com/search/api](https://brave.com/search/api/) and copy the API key. The free plan (~2,000 searches a month) is plenty for a school project.
-2. In the Vercel dashboard, open the project and go to **Settings > Environment Variables**. Add a variable named `BRAVE_API_KEY` with the key as the value, then redeploy.
+1. Make a free account at [firecrawl.dev](https://www.firecrawl.dev/) and copy the API key. The free plan is 1,000 credits a month with no credit card, and one Scout run uses 4 credits, so it is plenty for a school project.
+2. In the Vercel dashboard, open the project and go to **Settings > Environment Variables**. Add a variable named `FIRECRAWL_API_KEY` with the key as the value, then redeploy.
 3. Done: "Run the Scout" now returns real businesses. Without the key it keeps working with sample data.
 
 The key lives only in Vercel's environment variables and is used only by `api/scout.js` on the server. Never paste it into any file in this repo or send it in a chat.
