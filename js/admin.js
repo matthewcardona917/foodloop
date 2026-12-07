@@ -14,10 +14,10 @@ document.getElementById('gf').onsubmit = function (e) {
 function render() {
   var db = load();
   var pend = db.applications.filter(function (a) { return a.status === 'pending'; }).length + db.listings.filter(function (l) { return l.status === 'pending'; }).length + db.places.filter(function (p) { return p.status === 'pending'; }).length;
-  var tabs = [['match', 'Match food'], ['queue', 'Review queue' + (pend ? ' (' + pend + ')' : '')], ['listings', 'All listings'], ['orgs', 'Places & suppliers']];
+  var tabs = [['agent', 'AI Matching Agent'], ['match', 'Match food'], ['queue', 'Review queue' + (pend ? ' (' + pend + ')' : '')], ['listings', 'All listings'], ['orgs', 'Places & suppliers']];
   document.getElementById('tabs').innerHTML = tabs.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '<button data-t="out" style="margin-left:auto">Log out</button>';
   var v = document.getElementById('view');
-  v.innerHTML = tab === 'match' ? matchView(db) : tab === 'queue' ? queueView(db) : tab === 'listings' ? listingsView(db) : orgsView(db);
+  v.innerHTML = tab === 'agent' ? agentView(db) : tab === 'match' ? matchView(db) : tab === 'queue' ? queueView(db) : tab === 'listings' ? listingsView(db) : orgsView(db);
 }
 document.getElementById('tabs').onclick = function (e) {
   var t = e.target.dataset.t; if (!t) return;
@@ -86,7 +86,7 @@ function orgsView(db) {
 // ---------- Clicks
 document.getElementById('view').onclick = function (e) {
   var t = e.target, db = load(), card = t.closest('[data-pick]');
-  if (t.dataset.approve) {
+  if (t.dataset.agentMatch) {\n    var al = byId(db.listings, t.dataset.agentMatch), ap = byId(db.places, t.dataset.agentPlace);\n    if (!al || !ap || al.status !== 'approved' || scoreMatch(al, ap).blockers > 0) return;\n    al.status = 'matched'; al.matchedPlaceId = ap.id; al.matchedScore = scoreMatch(al, ap).total; al.matchedBy = 'FoodLoop Matching Agent'; save(db);\n  } else if (t.dataset.approve) {
     var l = byId(db.listings, selId), p = byId(db.places, t.dataset.approve);
     l.status = 'matched'; l.matchedPlaceId = p.id; l.matchedScore = scoreMatch(l, p).total; save(db);
   } else if (t.dataset.undo) { var u = byId(db.listings, t.dataset.undo); u.status = 'approved'; delete u.matchedPlaceId; delete u.matchedScore; save(db); }
