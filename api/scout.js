@@ -1,7 +1,7 @@
 // api/scout.js - the Scout page's REAL web research, running on Vercel.
 //
 // Why does this file live here instead of in js/? Two reasons:
-//   1. The Brave Search API key is a secret. Code in js/ is public - anyone can
+//   1. The Firecrawl API key is a secret. Code in js/ is public - anyone can
 //      open it in a browser. Code in api/ runs on Vercel's servers, where the key
 //      stays hidden in an Environment Variable.
 //   2. Browsers block pages from calling some websites directly (CORS). A small
@@ -10,14 +10,15 @@
 // How it works when someone clicks "Run the Scout":
 //   GET /api/scout?zip=29201
 //   1. Turn the ZIP into a city and state (OpenStreetMap Nominatim, free, no key).
-//   2. Ask the Brave Search API for food businesses in that city.
+//   2. Ask the Firecrawl Search API for food businesses in that city.
 //   3. Send back a tidy JSON list the Scout page can score and show.
 //
 // Setup (one time, by whoever owns the Vercel project):
-//   1. Make a free account at https://brave.com/search/api/ and copy the API key.
-//      The free plan is plenty for a school project (~2,000 searches a month).
+//   1. Make a free account at https://www.firecrawl.dev/ and copy the API key.
+//      The free plan is 1,000 credits a month, no credit card needed. A Scout
+//      run uses 4 credits (two searches), so that's plenty for a school project.
 //   2. In the Vercel dashboard: your project > Settings > Environment Variables.
-//      Add BRAVE_API_KEY with the key as the value, then redeploy.
+//      Add FIRECRAWL_API_KEY with the key as the value, then redeploy.
 //   Never paste the key into any file in this repo, and never send it in chat.
 //
 // If the key is missing, this returns a 503 with a plain-English reason and the
@@ -62,6 +63,29 @@ async function getJSON(url, headers, timeoutMs) {
   }
 }
 
+// One Firecrawl search. POSTs the query and returns the web results array.
+// Docs: https://docs.firecrawl.dev/features/search
+async function firecrawlSearch(query, key) {
+  var ctrl = new AbortController();
+  var timer = setTimeout(function () { ctrl.abort(); }, 10000);
+  try {
+    var res = await fetch('https://api.firecrawl.dev/v2/search', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + key,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ query: query, limit: 10 }),
+      signal: ctrl.signal
+    });
+    if (!res.ok) throw new Error('Firecrawl said HTTP ' + res.status);
+    var data = await res.json();
+    return data && data.data && data.data.web ? data.data.web : [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export default async function handler(req, res) {
   // 0. Check the ZIP early so mistakes get a friendly message.
   var zip = String((req.query && req.query.zip) || '').trim();
@@ -70,9 +94,9 @@ export default async function handler(req, res) {
     return;
   }
 
-  var key = process.env.BRAVE_API_KEY;
+  var key = process.env.FIRECRAWL_API_KEY;
   if (!key) {
-    res.status(503).json({ error: 'Live search is not set up yet: BRAVE_API_KEY is missing in Vercel environment variables. See README ("How Scout works") for the setup steps.' });
+    res.status(503).json({ error: 'Live search is not set up yet: FIRECRAWL_API_KEY is missing in Vercel environment variables. See README ("How Scout works") for the setup steps.' });
     return;
   }
 
@@ -92,21 +116,16 @@ export default async function handler(req, res) {
     var city = parts.length >= 4 ? parts[1] : zip;
     var state = parts.length >= 3 ? parts[parts.length - 2] : '';
 
-    // 2. Two Brave searches: one for prepared-food places, one for stores.
-    //    Two searches per run keeps us well inside the free plan.
+    // 2. Two Firecrawl searches: one for prepared-food places, one for stores.
+    //    Two searches per run (4 credits) keeps us well inside the free plan.
     var queries = [
       'restaurants cafes bakeries in ' + city + ' ' + state,
       'grocery store food market in ' + city + ' ' + state
     ];
     var found = [];
     for (var i = 0; i < queries.length; i++) {
-      var data = await getJSON(
-        'https://api.search.brave.com/res/v1/web/search?count=10&q=' + encodeURIComponent(queries[i]),
-        { 'Accept': 'application/json', 'X-Subscription-Token': key }
-      );
-      (data.web && data.web.results ? data.web.results : []).forEach(function (r) {
-        found.push(r);
-      });
+      var results = await firecrawlSearch(queries[i], key);
+      results.forEach(function (r) { found.push(r); });
     }
 
     // 3. Clean up: drop aggregators, drop duplicates, guess each type.
@@ -135,7 +154,7 @@ export default async function handler(req, res) {
       businesses: businesses.slice(0, 12)
     });
   } catch (err) {
-    // Any failure (network, Brave over quota, timeout) lands here. The Scout
+    // Any failure (network, Firecrawl over quota, timeout) lands here. The Scout
     // page shows this reason and falls back to sample data.
     res.status(502).json({ error: 'Live search failed: ' + String(err && err.message ? err.message : err) });
   }
