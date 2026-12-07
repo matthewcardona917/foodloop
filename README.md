@@ -15,8 +15,13 @@
 | `supplier.html` | Post surplus food and provide pickup windows. |
 | `receiver.html` | Update receiving hours and food needs, and request available food. |
 | `admin.html` | Review applications and listings, manage organizations, and match food with receiving locations using explainable recommendations. |
+| `scout.html` | Demonstrate Scout, a simulated discovery agent: it finds sample businesses, scores their fit with explanations, drafts outreach emails for human review, and practices calls. |
 
 The demo admin passcode is `foodloop-demo`. This is a browser-only demonstration check, not real authentication or security.
+
+## How Scout works
+
+Scout (`js/scout.js`) demonstrates the club's discovery-agent idea without contacting anyone. It reads a built-in directory of made-up businesses rather than the live web, scores each business's fit out of 100 with a plain-language explanation for every point, and drafts an outreach email that a person edits and approves. The practice call is a scripted transcript with no phone involved. If a business "joins," it appears in the admin review queue like any other application. Nothing is ever emailed or dialed.
 
 ## How food matching works
 
