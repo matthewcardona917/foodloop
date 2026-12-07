@@ -2,12 +2,12 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Scout - FoodLoop</title><link rel="stylesheet" href="css/style.css"></head><body>
 <main class="wrap">
-<section class="hero"><h1>Scout <span class="badge sample" style="vertical-align:middle">Simulated agent</span></h1>
-<p>Scout is how the club's "discovery agent" idea would work: it finds businesses that might donate food, drafts an outreach email, and practices the phone call. A human reviews and approves every single step.</p></section>
-<div class="banner"><b>Demo only.</b> Scout never browses the real web, never sends email, and never makes phone calls. Every business below is made-up sample data, every "call" is a script. In a real version, a person would check each fact and approve each message before anything went out.</div>
+<section class="hero"><h1>Scout <span class="badge ok" style="vertical-align:middle">Live web research</span> <span class="badge sample" style="vertical-align:middle">Simulated outreach</span></h1>
+<p>Scout is the club's discovery agent: it searches the real web for businesses that might donate food, drafts an outreach email, and practices the phone call. A human reviews and approves every single step.</p></section>
+<div class="banner"><b>Real research, pretend contact.</b> Scout searches the live public web for businesses, but it never sends email and never makes phone calls. Results badged <b>Live</b> are real businesses found online; results badged <b>Sample</b> are made-up (shown when live search isn't set up). Every "call" is a script, and a person checks each fact and approves each message before anything real would go out.</div>
 
 <section class="card"><h2 style="margin-top:0">1. Research</h2>
-<p class="meta">Tell Scout an area. It reads its sample directory, scores each business, and explains every point.</p>
+<p class="meta">Tell Scout an area. It searches the web for food businesses near that ZIP, scores each one, and explains every point. If live search isn't set up yet, it uses a built-in sample directory instead.</p>
 <div class="filters"><input id="zip" pattern="[0-9]{5}" maxlength="5" inputmode="numeric" value="29201" aria-label="ZIP code to search"><button class="btn" id="run">Run the Scout</button></div>
 <div id="log" class="log" hidden></div>
 <div id="results"></div></section>
@@ -16,9 +16,9 @@
 <p class="meta">Every prospect Scout has found, newest first. Draft an email, approve it, mark it sent (simulated), then practice the call.</p>
 <div id="pipeline"></div></section>
 
-<div class="safety"><b>What a real Scout would need before going live:</b>
-<ul><li>A real data source for businesses (maps, public listings) with a human checking each one.</li>
-<li>Every email reviewed and sent by a person, from their own account. Nothing auto-sends.</li>
+<div class="safety"><b>What a fully real Scout would still need:</b>
+<ul><li>A human checking each business Scout finds online before anyone reaches out.</li>
+<li>Every email reviewed and sent by a person, from their own account. Nothing auto-sends. The Copy button is how a draft would leave this site.</li>
 <li>Real calls made by club members with a script, not by a computer.</li>
 <li>A way for businesses to say "no thanks" and never be contacted again.</li></ul></div>
 </main>
