@@ -45,6 +45,7 @@ function seed() {
       { id: 'l2', supplierId: 's1', supplierName: 'Maple Street Bakery', food: 'Day-old bread and bagels', servings: 40, category: 'Bakery', storage: 'Room temperature', details: 'Sliced loaves and plain/sesame bagels, bagged.', hood: 'Five Points', zip: '29205', address: '', start: '19:00', end: '20:30', bestBefore: hoursFromNow(36), contact: 'sample@example.org', allergens: 'Contains wheat, sesame.', status: 'approved', requests: [], sample: true },
       { id: 'l3', supplierId: 's2', supplierName: 'Riverside Grocery', food: 'Canned soup and boxed pasta', servings: 120, category: 'Packaged / canned', storage: 'Room temperature', details: 'Dented cans (no bulges), sealed boxes. 6 cases.', hood: 'Riverbanks', zip: '29201', address: '', start: '10:00', end: '15:00', bestBefore: hoursFromNow(24 * 60), contact: 'sample@example.org', allergens: 'Some soups contain wheat or dairy; check labels.', status: 'approved', requests: [], sample: true }
     ],
+    prospects: [], // Scout's outreach list (filled on the Scout page)
     applications: [
       { id: 'a1', role: 'receiver', name: 'Grace Church Meal Program', type: 'Soup kitchen', hood: 'Elmwood', zip: '29204', accepts: ['Prepared meals', 'Produce'], storage: ['Refrigerator', 'Freezer'], open: '11:00', close: '14:00', need: 'High', contact: 'sample@example.org', note: 'We serve about 80 lunches a day.', status: 'pending', sample: true },
       { id: 'a2', role: 'supplier', name: 'Green Fork Restaurant', type: 'Restaurant', hood: 'Vista', zip: '29201', contact: 'sample@example.org', note: 'We have extra prepared food most Sundays.', status: 'pending', sample: true }
@@ -62,7 +63,7 @@ function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id =
 
 // Add the shared header and footer to each page.
 function renderChrome(active) {
-  var links = [['index.html', 'Listings', 'home'], ['apply.html', 'Join', 'apply'], ['supplier.html', 'Supplier', 'supplier'], ['receiver.html', 'Receiver', 'receiver'], ['admin.html', 'Admin', 'admin']];
+  var links = [['index.html', 'Listings', 'home'], ['apply.html', 'Join', 'apply'], ['supplier.html', 'Supplier', 'supplier'], ['receiver.html', 'Receiver', 'receiver'], ['scout.html', 'Scout', 'scout'], ['admin.html', 'Admin', 'admin']];
   var nav = links.map(function (l) { return '<a href="' + l[0] + '"' + (l[2] === active ? ' class="on"' : '') + '>' + l[1] + '</a>'; }).join('');
   document.body.insertAdjacentHTML('afterbegin', '<header class="top"><div class="wrap"><a class="logo" href="index.html">Food<span>Loop</span></a><nav>' + nav + '</nav></div></header>');
   document.body.insertAdjacentHTML('beforeend', '<footer>FoodLoop is a first version built by the AI Club for the International AI Startup Challenge. Demo only: no accounts, no payments, nothing here contacts anyone. Data stays in your browser. <a href="#" id="resetDemo">Reset demo data</a></footer>');
