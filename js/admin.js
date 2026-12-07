@@ -85,7 +85,7 @@ function orgsView(db) {
   var r1 = db.suppliers.map(function (s) { return '<tr><td>' + esc(s.name) + (s.sample ? ' <span class="badge sample">Sample</span>' : '') + '</td><td>Supplier</td><td>' + esc(s.zip) + '</td><td>' + statusBadge(s.status) + '</td></tr>'; }).join('');
   var r2 = db.places.map(function (p) { return '<tr><td>' + esc(p.name) + (p.sample ? ' <span class="badge sample">Sample</span>' : '') + '</td><td>Receiver</td><td>' + esc(p.zip) + '</td><td>' + statusBadge(p.status) + '</td></tr>'; }).join('');
   return '<div class="tablewrap"><table><tr><th>Name</th><th>Role</th><th>ZIP</th><th>Status</th></tr>' + r1 + r2 + '</table></div>' +
-    '<div class="banner" style="margin-top:20px"><b>Coming next:</b> a discovery agent that finds real food banks and shelters and drafts an outreach email for a human to review and send. Not built yet, and it will never contact anyone on its own.</div>';
+    '<div class="banner" style="margin-top:20px"><b>New:</b> the <a href="scout.html">Scout page</a> demos the discovery agent - it finds sample businesses, drafts outreach for a human to approve, and practices calls. Fully simulated: it never contacts anyone.</div>';
 }
 // ---------- SCHEDULE CALENDAR
 function calendarView(db) {
