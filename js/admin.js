@@ -114,9 +114,9 @@ function bindCalendarForm(){
 }
 // ---------- Clicks
 document.getElementById('view').onclick = function (e) {
-  var t = e.target, db = load(), card = t.closest('[data-pick]');
+  var t = e.target, db = load(), card = t.closest('[data-pick]'), dayButton=t.closest('[data-day]');
+  if (dayButton) { calendarDay=dayButton.dataset.day; render(); return; }
   if (t.dataset.month) { if(t.dataset.month==='today'){calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);calendarDay=localDateKey(new Date());} else calendarMonth.setMonth(calendarMonth.getMonth()+Number(t.dataset.month)); render(); return; }
-  if (t.dataset.day) { calendarDay=t.dataset.day; render(); return; }
   if (t.dataset.eventDelete) { db.events=(db.events||[]).filter(function(ev){return ev.id!==t.dataset.eventDelete;}); save(db); render(); return; }
   if (t.dataset.approve) {
     var l = byId(db.listings, selId), p = byId(db.places, t.dataset.approve);
