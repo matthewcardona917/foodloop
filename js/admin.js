@@ -1,6 +1,9 @@
 renderChrome('admin');
 var PASS = 'foodloop-demo'; // demo only! Anyone can read this in the source. Not real security.
 var tab = 'match', selId = null;
+var calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+var calendarDay = localDateKey(new Date());
+function localDateKey(d) { var y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0'); return y+'-'+m+'-'+day; }
 function gate() {
   var ok = sessionStorage.getItem('fl_admin') === '1';
   document.getElementById('gate').hidden = ok; document.getElementById('app').hidden = !ok;
@@ -14,10 +17,11 @@ document.getElementById('gf').onsubmit = function (e) {
 function render() {
   var db = load();
   var pend = db.applications.filter(function (a) { return a.status === 'pending'; }).length + db.listings.filter(function (l) { return l.status === 'pending'; }).length + db.places.filter(function (p) { return p.status === 'pending'; }).length;
-  var tabs = [['match', 'Match food'], ['queue', 'Review queue' + (pend ? ' (' + pend + ')' : '')], ['listings', 'All listings'], ['orgs', 'Places & suppliers']];
+  var tabs = [['match', 'Match food'], ['queue', 'Review queue' + (pend ? ' (' + pend + ')' : '')], ['listings', 'All listings'], ['orgs', 'Places & suppliers'], ['calendar', 'Schedule calendar']];
   document.getElementById('tabs').innerHTML = tabs.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '<button data-t="out" style="margin-left:auto">Log out</button>';
   var v = document.getElementById('view');
-  v.innerHTML = tab === 'match' ? matchView(db) : tab === 'queue' ? queueView(db) : tab === 'listings' ? listingsView(db) : orgsView(db);
+  v.innerHTML = tab === 'match' ? matchView(db) : tab === 'queue' ? queueView(db) : tab === 'listings' ? listingsView(db) : tab === 'calendar' ? calendarView(db) : orgsView(db);
+  if (tab === 'calendar') bindCalendarForm();
 }
 document.getElementById('tabs').onclick = function (e) {
   var t = e.target.dataset.t; if (!t) return;
@@ -83,9 +87,37 @@ function orgsView(db) {
   return '<div class="tablewrap"><table><tr><th>Name</th><th>Role</th><th>ZIP</th><th>Status</th></tr>' + r1 + r2 + '</table></div>' +
     '<div class="banner" style="margin-top:20px"><b>New:</b> the <a href="scout.html">Scout page</a> demos the discovery agent - it finds sample businesses, drafts outreach for a human to approve, and practices calls. Fully simulated: it never contacts anyone.</div>';
 }
+// ---------- SCHEDULE CALENDAR
+function calendarView(db) {
+  db.events = db.events || [];
+  var y=calendarMonth.getFullYear(), m=calendarMonth.getMonth();
+  var first=new Date(y,m,1), start=new Date(y,m,1-first.getDay());
+  var days=[];
+  for(var i=0;i<42;i++){ var d=new Date(start); d.setDate(start.getDate()+i); days.push(d); }
+  var events=db.events.slice().sort(function(a,b){return (a.date+(a.time||'')).localeCompare(b.date+(b.time||''));});
+  var cells=days.map(function(d){
+    var key=localDateKey(d), list=events.filter(function(e){return e.date===key;});
+    return '<button type="button" class="cal-day'+(d.getMonth()!==m?' outside':'')+(key===calendarDay?' selected':'')+(key===localDateKey(new Date())?' today':'')+'" data-day="'+key+'"><span class="cal-num">'+d.getDate()+'</span>'+list.slice(0,2).map(function(e){return '<span class="cal-dot '+esc(e.type)+'">'+esc(e.title)+'</span>';}).join('')+(list.length>2?'<span class="cal-more">+'+(list.length-2)+' more</span>':'')+'</button>';
+  }).join('');
+  var selected=events.filter(function(e){return e.date===calendarDay;});
+  var agenda=selected.length?selected.map(function(e){return '<div class="cal-event"><div class="cal-event-top"><span class="cal-type '+esc(e.type)+'">'+esc(e.type.replace('-',' '))+'</span><button type="button" class="btn danger sm" data-event-delete="'+esc(e.id)+'">Delete</button></div><b>'+esc(e.title)+'</b><div class="meta">'+(e.time?fmtTime(e.time)+' · ':'')+esc(e.location||'Location not set')+'</div>'+(e.organization?'<div class="meta">'+esc(e.organization)+'</div>':'')+(e.notes?'<p>'+esc(e.notes)+'</p>':'')+'</div>';}).join(''):'<div class="empty">No events scheduled for this date yet.</div>';
+  return '<section class="calendar-head"><div><h2 style="margin:0">FoodLoop schedule</h2><p class="meta">Keep pickups, drop-offs, collections, and other operations in one place.</p></div><div class="row"><button class="btn alt sm" type="button" data-month="-1">←</button><b class="cal-month">'+calendarMonth.toLocaleDateString([], {month:'long',year:'numeric'})+'</b><button class="btn alt sm" type="button" data-month="1">→</button><button class="btn alt sm" type="button" data-month="today">Today</button></div></section>'+
+  '<div class="cal-legend"><span class="cal-type pickup">Pickup</span><span class="cal-type drop-off">Drop-off</span><span class="cal-type collection">Collection</span><span class="cal-type other">Other</span></div>'+
+  '<div class="calendar-layout"><div class="calendar-grid"><div class="cal-weekdays">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(function(x){return '<span>'+x+'</span>';}).join('')+'</div>'+cells+'</div>'+
+  '<aside class="cal-side"><h3>'+new Date(calendarDay+'T12:00:00').toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'})+'</h3>'+agenda+
+  '<form id="eventForm" class="cal-form"><h3>Add schedule event</h3><label>Event title<input name="title" required maxlength="90" placeholder="e.g. Bakery donation pickup"></label><label>Event type<select name="type"><option value="pickup">Pickup</option><option value="drop-off">Drop-off</option><option value="collection">Collection</option><option value="other">Other</option></select></label><label>Date<input name="date" type="date" required value="'+calendarDay+'"></label><label>Time<input name="time" type="time"></label><label>Location<input name="location" maxlength="120" placeholder="Pickup or drop-off location"></label><label>Organization / contact name<input name="organization" maxlength="100"></label><label>Notes<textarea name="notes" rows="2" maxlength="300" placeholder="Food, quantity, driver, instructions…"></textarea></label><button class="btn" type="submit">Add to calendar</button></form></aside></div>'+
+  '<p class="meta" style="margin-top:12px">Events are saved in this browser’s FoodLoop demo data. Add a separate event for each confirmed pickup or drop-off.</p>';
+}
+function bindCalendarForm(){
+  var form=document.getElementById('eventForm'); if(!form)return;
+  form.onsubmit=function(e){e.preventDefault();var db=load();db.events=db.events||[];var f=readForm(form);db.events.push({id:uid('ev'),title:f.title,type:f.type,date:f.date,time:f.time,location:f.location,organization:f.organization,notes:f.notes});save(db);calendarDay=f.date;calendarMonth=new Date(f.date+'T12:00:00');render();};
+}
 // ---------- Clicks
 document.getElementById('view').onclick = function (e) {
-  var t = e.target, db = load(), card = t.closest('[data-pick]');
+  var t = e.target, db = load(), card = t.closest('[data-pick]'), dayButton=t.closest('[data-day]');
+  if (dayButton) { calendarDay=dayButton.dataset.day; render(); return; }
+  if (t.dataset.month) { if(t.dataset.month==='today'){calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);calendarDay=localDateKey(new Date());} else calendarMonth.setMonth(calendarMonth.getMonth()+Number(t.dataset.month)); render(); return; }
+  if (t.dataset.eventDelete) { db.events=(db.events||[]).filter(function(ev){return ev.id!==t.dataset.eventDelete;}); save(db); render(); return; }
   if (t.dataset.approve) {
     var l = byId(db.listings, selId), p = byId(db.places, t.dataset.approve);
     l.status = 'matched'; l.matchedPlaceId = p.id; l.matchedScore = scoreMatch(l, p).total; save(db);
