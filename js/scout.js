@@ -1,8 +1,14 @@
-// scout.js - "Scout", the FoodLoop discovery agent (SIMULATED).
+// scout.js - "Scout", the FoodLoop discovery agent.
 // The club asked for an agent that finds businesses and does outreach.
-// This page shows how that would work WITHOUT doing anything real:
-//   - "Research" reads a built-in directory of made-up businesses (no web access).
-//   - "Outreach" writes a draft email a human reads and edits (nothing is sent).
+// What is real and what is still pretend:
+//   - "Research" is REAL when the server is set up: it asks our own tiny
+//     Vercel function (api/scout.js) to search the live web for food
+//     businesses near a ZIP. If that function is not set up yet (no API key),
+//     it falls back to a built-in directory of made-up businesses instead.
+//     Real results are badged LIVE; made-up ones are badged SAMPLE.
+//   - "Outreach" only writes a draft email a human reads and edits.
+//     Nothing is ever sent from this site - the Copy button is how a person
+//     would paste it into their own email.
 //   - "Calls" play a scripted, fake phone call (no phone is used).
 // A human approves every step. If a business "joins", it lands in the Admin
 // review queue like any other join request.
@@ -63,34 +69,87 @@ function typeLog(lines, done) {
   }, 450);
 }
 
+// ---------- Fit score for LIVE results, also out of 100 and explained.
+// The web can't tell us a business's surplus, so the reasons are honest about
+// what a search snippet can and can't say. type 35 + local 25 + hints 15 + site 25
+function scoreLive(b, zip, city) {
+  var parts = [];
+  var text = (b.name + ' ' + b.description).toLowerCase();
+  // 1. Type: how steady is the surplus likely to be?
+  var sp = b.type === 'Grocery store' ? 35 : b.type === 'Bakery' ? 30 : b.type === 'Restaurant' || b.type === 'Cafe' || b.type === 'Deli' ? 25 : 15;
+  parts.push({ pts: sp, max: 35, cls: sp >= 30 ? 'yes' : sp >= 25 ? 'mid' : 'no', text: 'Looks like a ' + b.type.toLowerCase() + '; those usually have steady surplus.' });
+  // 2. Local: does the snippet actually place it near the search?
+  var local = city && text.includes(city.toLowerCase());
+  parts.push({ pts: local ? 25 : 12, max: 25, cls: local ? 'yes' : 'mid', text: local ? 'The search snippet places it in ' + city + '.' : 'The snippet did not confirm the exact town; a human should check the address.' });
+  // 3. Hints of community or donation habits in the snippet.
+  var hints = /donat|community|shelter|food bank|nonprofit|charity/.test(text);
+  parts.push({ pts: hints ? 15 : 5, max: 15, cls: hints ? 'yes' : 'mid', text: hints ? 'The snippet mentions donating or community work, so the idea may land well.' : 'No donation hints in the snippet; the pitch would start from zero.' });
+  // 4. It has its own website, so a human can check facts and find contact info.
+  parts.push({ pts: 25, max: 25, cls: 'yes', text: 'Has its own website a human can visit to verify everything before outreach.' });
+  var total = parts.reduce(function (s, x) { return s + x.pts; }, 0);
+  return { total: total, parts: parts };
+}
+
 // ---------- Step 1: research
 document.getElementById('run').onclick = function () {
   var zip = document.getElementById('zip').value.trim() || '29201';
   document.getElementById('results').innerHTML = '';
-  typeLog([
-    'Scout starting. Simulation only - no web browsing is happening.',
-    'Reading the built-in sample directory of local food businesses...',
-    'Filtering to businesses that could have surplus food near ZIP ' + zip + '...',
-    'Scoring fit: surplus type, distance, donation habits, weekly volume...',
-    'Explaining every point so a human can check the reasoning...',
-    'Done. Top prospects below. Nothing was contacted.'
-  ], function () {
-    var scored = DIRECTORY.map(function (b) {
-      var f = scoreProspect(b, zip);
-      return { b: b, fit: f };
-    }).sort(function (a, b) { return b.fit.total - a.fit.total; }).slice(0, 4);
-    document.getElementById('results').innerHTML = '<h2>Top prospects</h2>' + scored.map(function (s, i) {
-      return '<div class="card' + (i === 0 ? ' top3' : '') + '" style="margin-bottom:12px">' +
-        '<div class="row"><div>' + (i === 0 ? '<span class="badge ok">Best prospect</span>' : '') + '<span class="badge sample">Sample</span><h3 style="margin:0">' + esc(s.b.name) + '</h3><div class="meta">' + esc(s.b.type) + ' &middot; ' + esc(s.b.hood) + ' ' + esc(s.b.zip) + '</div></div><div class="big" style="margin-left:auto">' + s.fit.total + '<span class="meta">/100</span></div></div>' +
-        '<div class="score"><div class="bar"><i style="width:' + s.fit.total + '%"></i></div></div>' +
-        '<div class="meta"><b>Why this score:</b></div><ul class="why">' +
-        s.fit.parts.map(function (x) { return '<li class="' + (x.cls === 'yes' ? '' : x.cls) + '">' + esc(x.text) + ' <span class="meta">(' + x.pts + '/' + x.max + ')</span></li>'; }).join('') + '</ul>' +
-        '<button class="btn sm" data-add="' + i + '">Add to outreach list</button></div>';
-    }).join('');
-    // Stash the scored list so the Add button can find it
-    window._scored = scored;
-  });
+  var logLines = ['Scout starting. Asking our server to search the live web near ZIP ' + zip + '...'];
+  // Ask OUR server function (api/scout.js) to do the web search. It answers
+  // with JSON. If anything goes wrong (not set up, over quota, offline), we
+  // catch it and use the sample directory instead so the demo never breaks.
+  var ctrl = new AbortController();
+  var giveUp = setTimeout(function () { ctrl.abort(); }, 15000);
+  fetch('/api/scout?zip=' + encodeURIComponent(zip), { signal: ctrl.signal })
+    .then(function (res) {
+      return res.json().then(function (data) {
+        if (!res.ok) throw new Error(data.error || 'server said ' + res.status);
+        if (!data.businesses || !data.businesses.length) throw new Error('no businesses found for that ZIP');
+        return data;
+      });
+    })
+    .then(function (data) {
+      clearTimeout(giveUp);
+      logLines.push('Live search answered: ' + data.businesses.length + ' real businesses near ' + data.city + ', ' + data.state + '.');
+      logLines.push('Scoring fit: business type, how local it looks, donation hints, having its own website...');
+      logLines.push('Explaining every point so a human can check the reasoning...');
+      logLines.push('Done. These are REAL businesses - nobody has contacted them.');
+      typeLog(logLines, function () { renderResults(data.businesses.map(function (b) {
+        return { b: b, fit: scoreLive(b, zip, data.city), live: true };
+      }).sort(function (a, b) { return b.fit.total - a.fit.total; }).slice(0, 6), zip); });
+    })
+    .catch(function (err) {
+      clearTimeout(giveUp);
+      logLines.push('Live search unavailable (' + (err && err.message ? err.message : 'network error') + ').');
+      logLines.push('Using the built-in sample directory instead - everything below is made up.');
+      logLines.push('Scoring fit: surplus type, distance, donation habits, weekly volume...');
+      logLines.push('Done. Sample prospects below. Nothing was contacted.');
+      typeLog(logLines, function () { renderResults(DIRECTORY.map(function (b) {
+        return { b: b, fit: scoreProspect(b, zip), live: false };
+      }).sort(function (a, b) { return b.fit.total - a.fit.total; }).slice(0, 4), zip); });
+    });
 };
+
+// Shared renderer for both live and sample results.
+// Each entry is { b: {...}, fit: {...}, live: true|false }.
+function renderResults(scored, zip) {
+  document.getElementById('results').innerHTML = '<h2>Top prospects</h2>' + scored.map(function (s, i) {
+    var where = s.live
+      ? esc(s.b.type) + ' &middot; <a href="' + esc(s.b.url) + '" target="_blank" rel="noopener">' + esc(new URL(s.b.url).hostname) + '</a>'
+      : esc(s.b.type) + ' &middot; ' + esc(s.b.hood) + ' ' + esc(s.b.zip);
+    return '<div class="card' + (i === 0 ? ' top3' : '') + '" style="margin-bottom:12px">' +
+      '<div class="row"><div>' + (i === 0 ? '<span class="badge ok">Best prospect</span>' : '') +
+      (s.live ? '<span class="badge ok">Live web result</span>' : '<span class="badge sample">Sample</span>') +
+      '<h3 style="margin:0">' + esc(s.b.name) + '</h3><div class="meta">' + where + '</div></div><div class="big" style="margin-left:auto">' + s.fit.total + '<span class="meta">/100</span></div></div>' +
+      (s.live && s.b.description ? '<p class="meta">' + esc(s.b.description) + '</p>' : '') +
+      '<div class="score"><div class="bar"><i style="width:' + s.fit.total + '%"></i></div></div>' +
+      '<div class="meta"><b>Why this score:</b></div><ul class="why">' +
+      s.fit.parts.map(function (x) { return '<li class="' + (x.cls === 'yes' ? '' : x.cls) + '">' + esc(x.text) + ' <span class="meta">(' + x.pts + '/' + x.max + ')</span></li>'; }).join('') + '</ul>' +
+      '<button class="btn sm" data-add="' + i + '">Add to outreach list</button></div>';
+  }).join('');
+  // Stash the scored list so the Add button can find it
+  window._scored = scored;
+}
 
 // Clicking "Add to outreach list" copies the prospect into the saved db
 document.getElementById('results').onclick = function (e) {
@@ -100,8 +159,10 @@ document.getElementById('results').onclick = function (e) {
   db.prospects = db.prospects || [];
   if (db.prospects.some(function (p) { return p.name === s.b.name; })) { e.target.textContent = 'Already on the list'; e.target.disabled = true; return; }
   db.prospects.push({
-    id: uid('pr'), name: s.b.name, type: s.b.type, hood: s.b.hood, zip: s.b.zip,
-    surplus: s.b.surplus, fit: s.fit.total, status: 'found', draft: '', callOutcome: null, sample: true
+    id: uid('pr'), name: s.b.name, type: s.b.type, hood: s.live ? '' : s.b.hood, zip: s.live ? '' : s.b.zip,
+    url: s.live ? s.b.url : '',
+    surplus: s.live ? 'extra food (details unknown until a human asks)' : s.b.surplus,
+    fit: s.fit.total, status: 'found', draft: '', callOutcome: null, sample: !s.live
   });
   save(db);
   e.target.textContent = 'Added'; e.target.disabled = true;
@@ -119,8 +180,8 @@ function draftEmail(p) {
 }
 
 function prospectCard(p) {
-  var h = '<div class="card" style="margin-bottom:12px"><div>' + stageBadge(p.status) + '<span class="badge sample">Sample</span><span class="badge">' + esc(p.type) + '</span></div>' +
-    '<h3>' + esc(p.name) + '</h3><div class="meta">' + esc(p.hood) + ' ' + esc(p.zip) + ' &middot; fit ' + esc(p.fit) + '/100 &middot; surplus: ' + esc(p.surplus) + '</div>';
+  var h = '<div class="card" style="margin-bottom:12px"><div>' + stageBadge(p.status) + (p.sample === false ? '<span class="badge ok">Live web result</span>' : '<span class="badge sample">Sample</span>') + '<span class="badge">' + esc(p.type) + '</span></div>' +
+    '<h3>' + esc(p.name) + '</h3><div class="meta">' + (p.url ? '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.url) + '</a> &middot; ' : esc((p.hood || '') + ' ' + (p.zip || '')) + ' &middot; ') + 'fit ' + esc(p.fit) + '/100 &middot; surplus: ' + esc(p.surplus) + '</div>';
 
   // Step 2: outreach draft
   if (p.status === 'found') {
@@ -245,7 +306,7 @@ document.getElementById('pipeline').onclick = function (e) {
     // The business "joined": create a normal pending supplier application.
     db.applications.push({
       id: uid('a'), role: 'supplier', name: p.name, type: p.type, hood: p.hood, zip: p.zip,
-      contact: 'sample@example.org', note: 'Joined after Scout outreach (simulated). Surplus: ' + p.surplus + '.',
+      contact: 'sample@example.org', note: 'Joined after Scout outreach (simulated). Surplus: ' + p.surplus + '.' + (p.url ? ' Website: ' + p.url : ''),
       status: 'pending', sample: true
     });
     p.status = 'joined'; save(db); renderPipeline();
