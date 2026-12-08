@@ -14,10 +14,14 @@
 | `apply.html` | Apply to join FoodLoop as a food supplier or receiver. |
 | `supplier.html` | Post surplus food and provide pickup windows. |
 | `receiver.html` | Update receiving hours and food needs, and request available food. |
-| `admin.html` | Review applications and listings, manage organizations, and match food with receiving locations using explainable recommendations. |
+| `admin.html` | Review applications and listings, manage organizations, keep the schedule calendar, and match food with receiving locations using explainable recommendations. The AI Matching Agent tab ranks a recommended match for every waiting donation and explains it; a person still confirms every match. |
 | `scout.html` | Run Scout, the club's discovery agent: it searches the live web for nearby food businesses (with a sample-data fallback), scores their fit with explanations, drafts outreach emails for human review, and practices calls. |
 
 The demo admin passcode is `foodloop-demo`. This is a browser-only demonstration check, not real authentication or security.
+
+## How the AI Matching Agent works
+
+The agent tab in the admin dashboard (`js/agent.js`) is a transparent, rules-based helper, not a generative AI model and not an external service. For every approved donation it ranks approved receivers with the same explainable scoring as the matcher (food category 35, ZIP estimate 25, pickup-hours overlap 20, cold storage 10, urgency 10), never recommends a candidate with a compatibility blocker, and lets explicit receiver requests break ties. It only recommends: an administrator clicks to confirm each match, and the confirmation code refuses any match with a blocker even by accident. It never contacts suppliers or receivers.
 
 ## How Scout works
 
