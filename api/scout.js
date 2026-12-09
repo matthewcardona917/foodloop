@@ -24,6 +24,23 @@
 // If the key is missing, this returns a 503 with a plain-English reason and the
 // Scout page falls back to its built-in sample directory instead of breaking.
 
+// ---------- Soft guard: the site is public, so anyone could hammer this
+// endpoint and spend the 1,000 free monthly Firecrawl credits. Slow that down:
+//   - each visitor (by IP) can search at most 3 times a minute,
+//   - the whole site can do at most 8 live searches a day (32 credits),
+//   - repeat searches for the same ZIP are remembered for 6 hours (free).
+// When the guard trips, the Scout page falls back to its sample directory.
+// Honest limitation: Vercel can run several copies of this function at once,
+// and each copy keeps its own counters, which reset when a copy restarts.
+// So this is a speed bump, not a wall. A real launch would keep counts in a
+// shared store (like Vercel KV) or use Vercel's firewall rules.
+var PER_MINUTE = 3;
+var PER_DAY = 8;
+var CACHE_MS = 6 * 60 * 60 * 1000;
+var ipHits = {}; // ip -> { count, windowStart }
+var daily = { day: '', count: 0 };
+var cache = {}; // zip -> { at, payload }
+
 // Websites that are directories or delivery apps, not a business's own site.
 // Scout skips these so results are real businesses a human could contact.
 var AGGREGATORS = ['yelp.', 'tripadvisor.', 'doordash.', 'ubereats.', 'grubhub.',
@@ -100,6 +117,39 @@ export default async function handler(req, res) {
     return;
   }
 
+  // ---------- Guard checks, before anything spends a credit.
+  var ip = String((req.headers && (req.headers['x-forwarded-for'] || '')).split(',')[0] || 'unknown').trim();
+  var now = Date.now();
+
+  // A remembered answer for this ZIP is free - serve it without counting.
+  var remembered = cache[zip];
+  if (remembered && now - remembered.at < CACHE_MS) {
+    res.status(200).json(remembered.payload);
+    return;
+  }
+
+  // Per-visitor throttle: at most PER_MINUTE searches a minute.
+  var hits = ipHits[ip];
+  if (!hits || now - hits.windowStart > 60000) { hits = ipHits[ip] = { count: 0, windowStart: now }; }
+  if (hits.count >= PER_MINUTE) {
+    res.status(429).json({ error: 'Whoa, slow down - Scout allows a few searches a minute per person. Try again in a moment.' });
+    return;
+  }
+
+  // Whole-site daily budget: at most PER_DAY live searches a day.
+  var today = new Date().toISOString().slice(0, 10);
+  if (daily.day !== today) { daily = { day: today, count: 0 }; }
+  if (daily.count >= PER_DAY) {
+    res.status(429).json({ error: 'Scout hit today\'s live-search budget (the free plan is small). It will use practice data - live search resets tomorrow.' });
+    return;
+  }
+  hits.count++;
+  daily.count++;
+
+  // Keep the counters from growing forever if thousands of people visit.
+  if (Object.keys(ipHits).length > 5000) { ipHits = {}; }
+  if (Object.keys(cache).length > 500) { cache = {}; }
+
   try {
     // 1. ZIP -> city, state. Nominatim is free; its usage policy asks for a
     //    clear User-Agent naming the project, so we send one.
@@ -147,12 +197,14 @@ export default async function handler(req, res) {
       });
     });
 
-    res.status(200).json({
+    var payload = {
       zip: zip,
       city: city,
       state: state,
       businesses: businesses.slice(0, 12)
-    });
+    };
+    cache[zip] = { at: now, payload: payload }; // remember repeat searches, free
+    res.status(200).json(payload);
   } catch (err) {
     // Any failure (network, Firecrawl over quota, timeout) lands here. The Scout
     // page shows this reason and falls back to sample data.
